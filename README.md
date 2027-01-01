@@ -1,0 +1,14 @@
+# Cinco
+
+Il gioco delle cinque combinazioni con le carte napoletane, dal telefono e senza account. Ci sono 10 cartelle da 25 carte in tutto, da dividersi al tavolo; i soldi si dividono in cinque bicchieri: centro, angoli, rombo, poker e cinco. Una TV con internet apre `/tv` e fa da mazziere con la voce. Il gioco tiene i conti, non muove denaro.
+
+- `gioco.js`: stanze, cartelle, carte girate, premi, conti (in memoria)
+- `server.js`: server Node senza dipendenze
+- `public/carte.js`: carte e combinazioni, usato da server e schermate
+- `public/`: schermate, immagine delle carte, voce registrata
+- `test.js`: partite simulate (`npm test`)
+- `strumenti/`: disegno delle carte e registrazione della voce (servono solo per cambiarle)
+
+Avvio in locale: `node server.js`, poi http://localhost:3000
+
+Crediti: carte disegnate per questo gioco. Voce: Kokoro-82M (Apache 2.0). Caratteri Caprasimo e Figtree (OFL). QR: Kazuhiko Arase (MIT).

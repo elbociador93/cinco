@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12457d">
+<title>Cinco</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2312457d'/%3E%3Ccircle cx='12' cy='12' r='8.500' fill='%23fff'/%3E%3Ctext x='12' y='17' text-anchor='middle' font-family='Arial' font-weight='900' font-size='14' fill='%2312457d'%3E5%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="/titoli.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/stile.css">
+</head><body>
+<header><div class="brand">Cinco</div><div class="tools"><button class="ic" id="pausa" data-a="pausa" hidden></button><button class="ic" id="snd" data-a="sound"></button><button class="ic" data-a="menu" id="bmenu" aria-label="Opzioni" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="ic" data-a="rules" aria-label="Come si gioca"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.200 2.800c-.800.400-1.200 1-1.200 2.200M12 17.500v.010"/></svg></button></div></header>
+<main id="app"></main>
+<div id="festa" role="status" aria-live="assertive"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="rules" aria-labelledby="rt"><div class="dh"><h2 id="rt">Come si gioca</h2><button data-a="close" aria-label="Chiudi">×</button></div><div class="db">
+<h3>Le cartelle</h3><p>Prima di cominciare ognuno compra le sue cartelle: sono 10 in tutto, come nella scatola, e chi prima arriva sceglie quante prenderne. Ogni cartella ha 25 carte napoletane, cinque per cinque. Le 40 carte del mazzo escono una alla volta: se ce l'hai, la copri con una fiche.</p>
+<h3>I cinque bicchieri</h3><p>I soldi si dividono in parti uguali nei cinque bicchieri. Si vincono in qualsiasi ordine, e chi ne vince uno può vincere anche gli altri.</p>
+<p><b>Centro:</b> la carta al centro.<br><b>Angoli:</b> le quattro carte agli angoli.<br><b>Rombo:</b> le quattro carte intorno al centro: sopra, sotto, a destra e a sinistra.<br><b>Poker:</b> le quattro carte dello stesso valore. Ogni cartella ne ha uno.<br><b>Cinco:</b> una fila intera di cinque, orizzontale, verticale o diagonale.</p>
+<h3>Chi vince lo dichiara</h3><p>Dillo a voce e premi il bicchiere. Se la combinazione c'è, il gioco si ferma: chi ha vinto insieme a te lo dichiara anche lui, poi chi guida conferma e si riparte. Se te ne accorgi tardi puoi ancora dichiararla, finché nessuno ha preso quel bicchiere. Se vincono più cartelle, il bicchiere si divide.</p>
+<h3>I soldi</h3><p>Il montepremi è la somma delle cartelle comprate e viene pagato tutto. Il gioco tiene solo i conti: nessun pagamento passa da qui. Alla fine dice chi deve dare quanto a chi.</p>
+<h3>La TV</h3><p>Aprite l'indirizzo del gioco seguito da /tv, inquadrate il QR e premete OK sul telecomando per sentire la voce. Senza TV parla il telefono di chi guida.</p>
+<p class="crediti">Voce: Kokoro-82M (Apache 2.0). Carte disegnate per questo gioco. Caratteri: Caprasimo e Figtree (OFL). QR: Kazuhiko Arase (MIT).</p>
+<button class="go" data-a="close">Ho capito</button></div></dialog>
+<dialog id="menu" aria-labelledby="mt"><div class="dh"><h2 id="mt">Opzioni</h2><button data-a="close" aria-label="Chiudi">×</button></div><div class="db" id="menub"></div></dialog>
+<dialog id="tab" aria-labelledby="tt"><div class="dh"><h2 id="tt">Carte uscite</h2><button data-a="close" aria-label="Chiudi">×</button></div><div class="db" id="tabb"></div></dialog>
+<script src="/qrcode.js"></script><script src="/carte.js"></script><script src="/suono.js"></script><script src="/app.js"></script>
+</body></html>
