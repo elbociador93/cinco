@@ -1,8 +1,8 @@
 // Controlli automatici: node test.js
 const G = require('./gioco'), C = require('./public/carte'), assert = require('assert');
 for (let k = 0; k < 4000; k++) { const pv = 1 + Math.floor(k / 40) % 10, centro = 1 + k % 40; if (C.valore(centro) === pv) continue; const c = G.cartella(centro, pv); assert.equal(c.length, 25); assert.equal(new Set(c).size, 25); assert(c.every(n => n >= 1 && n <= 40)); assert.equal(c[12], centro); assert(c.slice(0, 4).every(n => C.valore(n) === pv), 'poker in alto a sinistra'); }
-assert.equal(C.POSTI.cinco.length, 12);
-{ const c = Array.from({ length: 25 }, (_, i) => i + 1), ok = l => C.manca(c, 'cinco', n => l.includes(n - 1)) === 0; for (let k = 0; k < 5; k++) { assert(ok([0, 1, 2, 3, 4].map(x => k * 5 + x)), 'riga'); assert(ok([0, 1, 2, 3, 4].map(x => x * 5 + k)), 'colonna'); } assert(ok([0, 6, 12, 18, 24]) && ok([4, 8, 12, 16, 20]), 'diagonali'); assert(!ok([0, 1, 2, 3, 5])); } assert.equal(C.nome(7), 'Sette di denari'); assert.equal(C.nome(40), 'Re di bastoni');
+assert.equal(C.POSTI.cinco.length, 6); assert.equal(C.POSTI.tutte.length, 12);
+{ const c = Array.from({ length: 25 }, (_, i) => i + 1), ok = (l, r = 'tutte') => C.manca(c, 'cinco', n => l.includes(n - 1), r) === 0; for (let k = 0; k < 5; k++) { assert(ok([0, 1, 2, 3, 4].map(x => k * 5 + x)), 'riga'); assert(ok([0, 1, 2, 3, 4].map(x => x * 5 + k)), 'colonna'); } assert(ok([0, 6, 12, 18, 24]) && ok([4, 8, 12, 16, 20]), 'diagonali'); assert(!ok([0, 1, 2, 3, 5])); for (let k = 0; k < 5; k++) { const lato = k === 0 || k === 4; assert.equal(ok([0, 1, 2, 3, 4].map(x => k * 5 + x), 'originali'), lato); assert.equal(ok([0, 1, 2, 3, 4].map(x => x * 5 + k), 'originali'), lato); } assert(ok([0, 6, 12, 18, 24], 'originali') && ok([4, 8, 12, 16, 20], 'originali')); } assert.equal(C.nome(7), 'Sette di denari'); assert.equal(C.nome(40), 'Re di bastoni');
 for (const m of ['uguali', 'difficolta']) for (const p of [0, 50, 100, 150, 500, 1500, 5000]) { const d = G.divisione(p, m, { rombo: 30 }); assert.equal(d.reduce((s, x) => s + x.valore, 0), p + 30); assert(d.every(x => x.valore % 10 === 0 && x.valore >= 0)); if (m === 'uguali') assert(d.every(x => x.valore - x.prima === p / 5)); }
 let ora = Date.now(); Date.now = () => ora;
 const apri = (n, opz = () => {}) => { const h = G.create('G0'), t = [h]; for (let i = 1; i < n; i++) t.push(G.join(h.code, 'G' + i)); const r = G.rooms.get(h.code), fa = (i, type, x = {}) => G.act(h.code, t[i].token, { type, ...x }); opz(fa); return { h, t, r, fa }; };
@@ -10,7 +10,7 @@ const avanti = ms => { for (let e = ora + ms; ora < e;) { ora += 200; for (const
 const chiama = (g, i) => { for (const v of C.PREMI) try { g.fa(i, 'vinco', { v }); } catch (e) { assert(e.user, e.stack); } };
 let restati = 0, carte = 0, partite = 0;
 for (let k = 0; k < 160; k++) {
-  const g = apri(1 + k % 9, fa => { fa(0, 'prezzo', { v: [0, 50, 100, 200, 500][k % 5] }); fa(0, 'ritmo', { v: 'veloce' }); fa(0, 'bicchieri', { v: k % 2 ? 'uguali' : 'difficolta' }); }), { r } = g;
+  const g = apri(1 + k % 9, fa => { fa(0, 'prezzo', { v: [0, 50, 100, 200, 500][k % 5] }); fa(0, 'ritmo', { v: 'veloce' }); fa(0, 'righe', { v: k % 3 ? 'originali' : 'tutte' }); fa(0, 'bicchieri', { v: k % 2 ? 'uguali' : 'difficolta' }); }), { r } = g;
   assert.throws(() => g.fa(0, 'start'), /comprato/); g.t.forEach((_, i) => { if (i < 10) g.fa(i, 'compra', { n: g.t.length > 5 ? 1 : 1 + (k + i) % 2 }); });
   for (let giro = 0; giro < 3; giro++) {
     const prima = { ...r.resto }; if (giro) g.fa(0, 'ricomincia'); else g.fa(0, 'start'); for (const p of r.premi) assert.equal(p.prima, prima[p.nome] || 0, 'i bicchieri non vinti si sommano'); assert.throws(() => g.fa(0, 'compra', { n: 1 }), /prima di cominciare/);
@@ -19,10 +19,15 @@ for (let k = 0; k < 160; k++) {
     assert(r.premi[4].a, 'la partita finisce con il Cinco'); for (const p of r.premi) if (p.a) assert.equal(p.a.reduce((s, x) => s + x.valore, 0), p.valore, 'bicchiere pagato per intero'); else { assert.equal(r.resto[p.nome], p.valore); restati++; }
     const resto = Object.values(r.resto).reduce((a, b) => a + b, 0);
     assert.equal(r.players.reduce((s, p) => s + p.saldo, 0) + resto, 0, 'i conti tornano'); assert(r.players.every(p => p.saldo % 10 === 0), 'solo multipli di 10 centesimi');
-    const set = new Set(r.estratti); for (const p of r.premi) for (const a of p.a || []) for (const id of a.cartelle) assert.equal(C.manca(r.players.flatMap(p => p.cartelle).find(c => c.id === id).carte, p.nome, n => set.has(n)), 0);
+    const set = new Set(r.estratti); for (const p of r.premi) for (const a of p.a || []) for (const id of a.cartelle) assert.equal(C.manca(r.players.flatMap(p => p.cartelle).find(c => c.id === id).carte, p.nome, n => set.has(n), r.righe), 0);
     const v = G.view(r, r.players[0]), s = {}; r.players.forEach(p => { s[p.name] = p.saldo; }); v.pagamenti.forEach(p => { s[p.da] += p.v; if (p.a) s[p.a] -= p.v; }); assert(Object.values(s).every(x => !x), 'i pagamenti chiudono i conti');
   }
-  g.fa(0, 'ancora'); assert.equal(r.phase, 'lobby'); g.fa(0, 'dividi'); assert.equal(r.players.reduce((s, p) => s + p.saldo, 0), 0, 'dividere i bicchieri chiude la serata');
+  // Ultima mano: dichiarata prima o durante la partita, si vincono tutti i bicchieri e i conti si chiudono
+  if (k % 2) g.fa(0, 'ricomincia', { finale: true }); else { g.fa(0, 'ancora'); assert.equal(r.phase, 'lobby'); g.fa(0, 'start'); avanti(6000); g.fa(0, 'finale'); }
+  assert(r.finale);
+  for (let x = 0; r.phase === 'gioco'; x++) { assert(x < 4000); avanti(1000); if (k % 6) { g.t.forEach((_, i) => chiama(g, i)); if (r.chiusura) { avanti(4000); g.fa(0, 'conferma'); } } }
+  assert(r.premi.every(p => p.a), 'nell\'ultima mano si vincono tutti'); assert.equal(Object.values(r.resto).reduce((a, b) => a + b, 0), 0); assert.equal(r.players.reduce((s, p) => s + p.saldo, 0), 0, 'la serata si chiude in pari');
+  g.fa(0, 'ancora'); assert(!r.finale);
 }
 { const g = apri(4); [3, 3, 2, 2].forEach((n, i) => g.fa(i, 'compra', { n })); assert.equal(new Set(g.r.players.flatMap(p => p.cartelle.map(c => c.carte[12]))).size, 10, 'dieci centri diversi'); assert(g.r.players.every(p => p.cartelle.every(c => C.seme(c.carte[12]) === 0)), 'al centro sempre denari'); assert.equal(new Set(g.r.players.flatMap(p => p.cartelle.map(c => C.valore(c.carte[0])))).size, 10, 'dieci poker diversi'); assert.throws(() => g.fa(1, 'start'), /solo chi guida/); assert.throws(() => g.fa(1, 'compra', { n: 1 }), /finite/); g.fa(1, 'togli'); assert.throws(() => g.fa(0, 'compra', { n: 2 }), /una sola/); g.fa(0, 'compra', { n: 1 }); assert.throws(() => g.fa(1, 'compra', { n: 1 }), /finite/); g.fa(0, 'togli'); g.fa(1, 'cambia'); assert.equal(g.r.players[1].cartelle.length, 2); for (const n of ['x', -3, 0, null, 11]) assert.throws(() => g.fa(1, 'compra', { n }));
   g.fa(0, 'start'); assert.throws(() => g.fa(0, 'vinco', { v: 'cinco' }), /Controlla bene/); assert.throws(() => g.fa(0, 'vinco', { v: 'boh' }), /sconosciuta/); avanti(20000); g.fa(0, 'pausa'); const n = g.r.estratti.length; assert(n > 1); avanti(60000); assert.equal(g.r.estratti.length, n, 'la pausa ferma'); g.fa(0, 'pausa'); avanti(20000); assert(g.r.estratti.length > n);

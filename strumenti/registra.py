@@ -5,7 +5,7 @@ from kokoro_onnx import Kokoro
 d = sys.argv[1]; out = os.path.dirname(os.path.abspath(__file__)) + '/../public/voce'
 V = ['Asso', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Fante', 'Cavallo', 'Re']; S = ['denari', 'coppe', 'spade', 'bastoni']
 T = {f'c{s * 10 + v + 1}': f'{V[v]} di {S[s]}!' for s in range(4) for v in range(10)}
-T.update(via='Si comincia! Buona fortuna a tutti.', centro='Centro!', angoli='Angoli!', rombo='Rombo!', poker='Pòker!', cinco='Cinco! Cinco!', pausa='Un momento, siamo in pausa.')
+T.update(via='Si comincia! Buona fortuna a tutti.', centro='Centro!', angoli='Angoli!', rombo='Rombo!', poker='Pòker!', cinco='Cinco! Cinco!', ultima='Ultima mano! Si vincono tutti i premi.', pausa='Un momento, siamo in pausa.')
 k = Kokoro(d + '/kokoro-v1.0.onnx', d + '/voices-v1.0.bin')
 voce = k.get_voice_style('if_sara') * .8 + k.get_voice_style('af_bella') * .2; P = .93
 solo = sys.argv[2:]

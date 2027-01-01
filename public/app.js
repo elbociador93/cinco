@@ -16,7 +16,7 @@ const NOMI=C.NOMI,sprite=n=>`background-position:${(C.valore(n)-1)/9*100}% ${C.s
 const carta=(n,c='')=>`<span class="carta ${n?'':'retro'} ${c}" ${n?`style="${sprite(n)}" role="img" aria-label="${C.nome(n)}"`:''}></span>`;
 // Il disegnino di ogni combinazione sulla griglia 5 per 5
 const ESEMPIO={centro:[12],angoli:[0,4,20,24],rombo:[7,11,13,17],poker:[0,1,2,3],cinco:[0,2,4,6,7,8,10,11,12,13,14,16,17,18,20,22,24]};
-const mini=k=>`<svg class="mini" viewBox="0 0 50 50" aria-hidden="true">${Array.from({length:25},(_,i)=>`<rect x="${i%5*10+1}" y="${Math.floor(i/5)*10+1}" width="8" height="8" rx="2" class="${ESEMPIO[k].includes(i)?'on':''}"/>`).join('')}</svg>`;
+const mini=k=>k==='cinco'&&S&&S.righe!=='tutte'?'<svg class="mini" viewBox="0 0 50 50" aria-hidden="true"><rect x="1" y="1" width="48" height="48" rx="4"/><path d="M5 5h40v40H5zM5 5l40 40M45 5L5 45" class="lin"/></svg>':`<svg class="mini" viewBox="0 0 50 50" aria-hidden="true">${Array.from({length:25},(_,i)=>`<rect x="${i%5*10+1}" y="${Math.floor(i/5)*10+1}" width="8" height="8" rx="2" class="${ESEMPIO[k].includes(i)?'on':''}"/>`).join('')}</svg>`;
 
 // ---- Collegamento
 let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3400)};
@@ -39,10 +39,12 @@ function take(j){const o=S;S=j;if(j.code!==sess.code){sess.code=j.code;store.set
   if(o){const nuovo=j.estratti.length>o.estratti.length,n=j.estratti[j.estratti.length-1];
     if(nuovo){if(j.narra){A.carta();A.parla(['c'+n],260)}if(!j.tv&&j.cartelle.some(c=>c.carte.includes(n)))vib(60)}
     if(j.annuncio&&(!o.annuncio||o.annuncio.n!==j.annuncio.n)){const a=j.annuncio;
-      if(a.tipo==='via'){if(j.narra)A.parla(['via'],300)}
+      if(a.tipo==='via'){if(j.narra)A.parla(j.finale?['ultima','via']:['via'],300)}
+      else if(a.tipo==='ultima'){avvisoUltima();if(j.narra)A.parla(['ultima'],200)}
       else{festeggia(a);if(j.narra||!j.tv&&a.vinti.some(x=>x.a.some(y=>y.id===j.me)))A.fanfara(a.vinti.some(x=>x.nome==='cinco'));if(j.narra)A.parla(a.vinti.map(x=>x.nome),700)}}
     if(!o.controllo&&j.controllo){vib([80,60,80]);if(j.narra){A.zitto();A.fanfara()}}
     if(j.narra&&!o.pausa&&j.pausa)A.parla(['pausa'])}}
+function avvisoUltima(){const f=$('festa');f.innerHTML='<div class="fbox"><h2>Ultima mano!</h2><p>Si vincono tutti i bicchieri</p></div>';f.classList.add('tanti','on');vib(120);clearTimeout(festaT);festaT=setTimeout(()=>f.classList.remove('on'),3800)}
 function festeggia(a){const f=$('festa'),mio=a.vinti.some(v=>v.a.some(x=>x.id===S.me)),g=a.vinti.some(v=>v.nome==='cinco');f.innerHTML=`<div class="fbox ${mio?'mio':''}">${a.vinti.map(v=>`<h2>${NOMI[v.nome]}!</h2>${v.a.slice(0,8).map(x=>`<p>${esc(x.name)}${S.prezzo?` <b>${euro(x.valore)}</b>`:''}</p>`).join('')}`).join('')}</div>`;f.classList.toggle('tanti',a.vinti.length>1);f.classList.add('on');if(mio)vib([120,60,120,60,300]);clearTimeout(festaT);festaT=setTimeout(()=>f.classList.remove('on'),g?6000:4300)}
 const chiudi=()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 function quit(){sess=null;S=null;run++;if(ctl)ctl.abort();store.set(KEY,null);chiudi();A.zitto();$('festa').classList.remove('on');detto='';render();if(TV)accendi()}
@@ -77,7 +79,7 @@ function home(){if(TV)return [['h','<h1 class="grande">Cinco</h1><p>Preparo il t
 
 // ---- Prima di cominciare
 const gente=()=>`<ul class="gente">${S.players.filter(p=>!p.via||p.saldo).map(p=>{const n=[];if(p.id===S.host)n.push('Guida');if(p.via)n.push('È andato via');else if(!p.on)n.push('Non collegato');return `<li class="${p.on&&!p.via?'':'off'}"><span class="nm">${esc(p.name)}${p.id===S.me?' (tu)':''}${n.length?`<small>${n.join(' · ')}</small>`:''}</span>${S.prezzo||p.saldo?`<span class="sal ${p.saldo>0?'su':p.saldo<0?'giu':''}">${S.partite?euro(p.saldo):''}</span>`:''}<b class="qt">${p.n?cart(p.n):'Nessuna'}</b>${capo()&&p.id!==S.me&&!p.via&&S.phase==='lobby'?`<button class="rm" data-a="kick" data-v="${p.id}" aria-label="Togli ${esc(p.name)}">${ask==='kick'+p.id?'Togli?':'×'}</button>`:''}</li>`}).join('')}</ul>`;
-const avanzi=()=>S.resto?`<p>Nei bicchieri restano <b>${euro(S.resto)}</b> per la prossima partita.</p>${capo()?`<button class="alt" data-a="dividi">${ask==='dividi'?'Tocca ancora: si divide tra le cartelle':'Ultima partita: dividi i bicchieri rimasti'}</button>`:''}`:'';
+const avanzi=()=>S.resto?`<p>Nei bicchieri restano <b>${euro(S.resto)}</b> per la prossima partita. Per chiudere la serata fate l'ultima mano: si vincono tutti.</p>`:'';
 const conti=()=>S.pagamenti.length?`<ul class="paga">${S.pagamenti.map(p=>`<li>${esc(p.da)} deve ${p.a?`dare <b>${euro(p.v)}</b> a ${esc(p.a)}`:`mettere <b>${euro(p.v)}</b> nei bicchieri`}</li>`).join('')}</ul>`:'<p>Siete tutti pari.</p>';
 function negozio(){const n=S.cartelle.length,L=S.libere;quante=Math.max(1,Math.min(quante,L||1));const m=quante;
   return `<div class="pan negozio"><div class="riga2"><h2>Compra le cartelle</h2><b class="prezzo">${S.prezzo?euro(S.prezzo)+' l\'una':'Gratis'}</b></div>
@@ -86,7 +88,7 @@ function negozio(){const n=S.cartelle.length,L=S.libere;quante=Math.max(1,Math.m
   <button class="go" data-a="compra" id="bcompra">${testoCompra()}</button><p class="nota">${L===1?'Ne resta 1':`Ne restano ${L}`} su 10 per tutto il tavolo.</p>`:'<p><b>Le 10 cartelle sono finite.</b> Se qualcuno ne rende una, la puoi prendere.</p>'}
   ${n?`<p class="mie"><b>Hai ${cart(n)}</b>${S.prezzo?` per ${euro(n*S.prezzo)}`:''}</p><div class="due"><button class="alt" data-a="cambia">Cambia carte</button><button class="alt" data-a="svuota">${ask==='svuota'?'Tocca ancora':'Rendi tutte'}</button></div>`:''}</div>`}
 const testoCompra=()=>`Compra ${cart(quante)}${S.prezzo?' · '+euro(quante*S.prezzo):''}`;
-const regole=()=>`<h3>Prezzo di una cartella</h3>${seg('prezzo',S.prezzi.map(p=>[p,p?p<100?p+' cent':p/100+' €':'Gratis']),S.prezzo)}${S.prezzo&&S.bicchieri==='uguali'?`<p class="nota">Ogni cartella mette ${S.prezzo/5<100?S.prezzo/5+' cent':euro(S.prezzo/5)} in ognuno dei 5 bicchieri.</p>`:''}<h3>Soldi nei bicchieri</h3>${seg('bicchieri',[['uguali','Parti uguali'],['difficolta','Secondo la difficoltà']],S.bicchieri)}${S.bicchieri==='uguali'?'':'<p class="nota">Dal meno al più ricco: Centro, Rombo, Cinco, Poker, Angoli.</p>'}<h3>Velocità</h3>${seg('ritmo',RITMI,S.ritmo)}<p class="nota">Le carte escono da sole. Puoi cambiare velocità o mettere in pausa durante la partita.</p>`;
+const regole=()=>`<h3>Prezzo di una cartella</h3>${seg('prezzo',S.prezzi.map(p=>[p,p?p<100?p+' cent':p/100+' €':'Gratis']),S.prezzo)}${S.prezzo&&S.bicchieri==='uguali'?`<p class="nota">Ogni cartella mette ${S.prezzo/5<100?S.prezzo/5+' cent':euro(S.prezzo/5)} in ognuno dei 5 bicchieri.</p>`:''}${opz('finale',S.finale,'Ultima mano','Non ci si ferma al Cinco: si vincono tutti i bicchieri')}<h3>Dove vale il Cinco</h3>${seg('righe',[['originali','Lati e diagonali'],['tutte','Tutte le file']],S.righe)}<h3>Soldi nei bicchieri</h3>${seg('bicchieri',[['uguali','Parti uguali'],['difficolta','Secondo la difficoltà']],S.bicchieri)}${S.bicchieri==='uguali'?'':'<p class="nota">Dal meno al più ricco: Centro, Rombo, Cinco, Poker, Angoli.</p>'}<h3>Velocità</h3>${seg('ritmo',RITMI,S.ritmo)}<p class="nota">Le carte escono da sole. Puoi cambiare velocità o mettere in pausa durante la partita.</p>`;
 function lobby(){const h=capo(),b=[['a',audio()]];
   if(!S.screens)b.push(['inv',`<div class="pan invito">${qr(link())}<div><p class="cod">${S.code}</p><button class="go" data-a="share">Invita</button></div></div>`]);
   b.push(['neg',negozio()]);
@@ -103,8 +105,9 @@ function lobby(){const h=capo(),b=[['a',audio()]];
 const misura=()=>S.cartelle.length>1?`<button class="txt chiaro" data-a="misura">${usaPiccole()?'Ingrandisci':'Rimpicciolisci'}</button>`:'';
 function gioco(){const e=S.estratti,u=e[e.length-1],n=S.cartelle.length,b=[];
   b.push(['top',`<div class="ora">${carta(u,'g')}<div class="dx"><b class="nomec">${u?C.nome(u):'Si comincia...'}</b><div class="prec">${e.slice(-6,-1).reverse().map(x=>carta(x)).join('')}</div><button class="txt" data-a="tab90">Uscite ${e.length} su 40</button></div></div>${bicchieri(n>0)}`]);
+  if(S.finale)b.push(['fi','<p class="ultima"><b>Ultima mano.</b> Si gioca finché sono vinti tutti i bicchieri.</p>']);
   b.push(['a',audio()+(lost>=2?'<p class="avv">Collegamento perso. Sto riprovando...</p>':'')+(S.pausa?'<p class="avv">Partita in pausa.</p>':'')+(S.controllo?`<p class="avv">${detti()} Gioco fermo: se hai vinto anche tu, dichiaralo adesso.</p>`:'')]);
-  if(capo())b.push(['e',S.controllo?'<button class="go" data-a="conferma">Conferma e continua</button>':S.pausa?'<button class="go" data-a="pausa">Riprendi la partita</button>':'']);
+  if(capo())b.push(['e',S.controllo?'<button class="go" data-a="conferma">Conferma e continua</button>':S.pausa?'<button class="go" data-a="pausa">Riprendi la partita</button>':S.finale?'':'<button class="alt" data-a="finale">Dichiara l\'ultima mano</button>']);
   else if(S.controllo)b.push(['e',`<p class="nota">Si riparte quando ${esc((S.players.find(x=>x.id===S.host)||{name:'chi guida'}).name)} conferma.</p>`]);
   if(!n)b.push(['no','<div class="pan"><h2>Stavolta guardi</h2><p>Non hai cartelle in questa partita. Le potrai comprare per la prossima.</p></div>']);
   else b.push(['seg',`<div class="segna"><span id="stato"></span>${misura()}${modo()}</div>`],['C'+S.partite,`<div class="cartelle" id="mie">${S.cartelle.map(cartella).join('')}</div>`]);
@@ -116,11 +119,11 @@ function segna(){if(!S||S.tv||S.phase==='lobby'||!$('mie'))return;$('mie').class
   for(const c of S.cartelle){const el=$('c'+c.id);if(!el)continue;
     el.querySelectorAll('.n').forEach(b=>{const n=+b.dataset.n,on=si(n);b.classList.toggle('si',on);b.classList.toggle('ult',on&&n===u)});
     c.carte.forEach(n=>{if(s.has(n)&&!si(n))persi++});
-    const st=liberi.map(k=>({k,m:C.manca(c.carte,k,si)})).sort((a,b)=>a.m-b.m);st.forEach(x=>{if(!x.m)pronti.add(x.k)});
+    const st=liberi.map(k=>({k,m:C.manca(c.carte,k,si,S.righe)})).sort((a,b)=>a.m-b.m);st.forEach(x=>{if(!x.m)pronti.add(x.k)});
     // Le righe del Cinco: intera se completa, a puntini se manca una carta sola. La carta che manca ha il bordo giallo
-    const serve=new Set();liberi.forEach(k=>C.gruppi(c.carte,k).forEach(l=>{const no=l.filter(n=>!si(n));if(no.length===1)serve.add(no[0])}));el.querySelectorAll('.n').forEach(b=>b.classList.toggle('serve',serve.has(+b.dataset.n)));
+    const serve=new Set();liberi.forEach(k=>C.gruppi(c.carte,k,S.righe).forEach(l=>{const no=l.filter(n=>!si(n));if(no.length===1)serve.add(no[0])}));el.querySelectorAll('.n').forEach(b=>b.classList.toggle('serve',serve.has(+b.dataset.n)));
     const pc=S.premi.find(p=>p.nome==='cinco'),mia=!pc.a||pc.a.some(x=>x.cartelle.includes(c.id));
-    metti(el.querySelector('.righe'),mia?C.POSTI.cinco.map(l=>{const q=l.filter(i=>!si(c.carte[i])).length,a=l[0],z=l[4],t=k=>`<line class="${k}" x1="${a%5*20+10}" y1="${Math.floor(a/5)*20+10}" x2="${z%5*20+10}" y2="${Math.floor(z/5)*20+10}"/>`;return q===0?t('ombra')+t('fatta'):q===1&&!pc.a?t('velo')+t('quasi'):''}).join(''):'');
+    metti(el.querySelector('.righe'),mia?C.posti('cinco',S.righe).map(l=>{const q=l.filter(i=>!si(c.carte[i])).length,a=l[0],z=l[4],t=k=>`<line class="${k}" x1="${a%5*20+10}" y1="${Math.floor(a/5)*20+10}" x2="${z%5*20+10}" y2="${Math.floor(z/5)*20+10}"/>`;return q===0?t('ombra')+t('fatta'):q===1&&!pc.a?t('velo')+t('quasi'):''}).join(''):'');
     const m=st.length?st[0].m:9,fatti=st.filter(x=>!x.m),una=st.filter(x=>x.m===1);
     el.querySelector('em').textContent=fatti.length?fatti.map(x=>NOMI[x.k]+'!').join(' '):una.length?'Manca 1: '+una.map(x=>NOMI[x.k]).join(', '):'';el.classList.toggle('vicina',!m);el.classList.toggle('vinta',vinte.has(c.id))}
   document.querySelectorAll('.b-top .bic').forEach(b=>b.classList.toggle('pronto',pronti.has(b.dataset.p)&&!b.disabled));
@@ -129,13 +132,13 @@ function segna(){if(!S||S.tv||S.phase==='lobby'||!$('mie'))return;$('mie').class
 function fine(){const t=S.premi.filter(p=>p.nome==='cinco'&&p.a),me=io(),b=[['h',`<section class="home"><h1 class="grande">${t[0]?t[0].a.map(x=>esc(x.name)).join(' e ')+(t[0].a.length>1?' fanno':' fa')+' Cinco!':'Partita finita'}</h1>${me&&S.prezzo?`<p class="esito">Hai speso ${euro(me.speso)} e vinto ${euro(me.vinto)}.</p>`:''}</section>`]];
   b.push(['p',`<div class="pan"><h2>I premi</h2>${premi()}</div>`]);
   if(S.players.some(p=>p.saldo))b.push(['c',`<div class="pan"><h2>Conti della serata</h2><ul class="gente">${[...S.players].sort((a,b)=>b.saldo-a.saldo).map(p=>`<li><span class="nm">${esc(p.name)}</span><b class="sal ${p.saldo>0?'su':p.saldo<0?'giu':''}">${p.saldo>0?'+':''}${euro(p.saldo)}</b></li>`).join('')}</ul><h3>Per chiudere i conti</h3>${conti()}${avanzi()}</div>`]);
-  b.splice(1,0,['go',capo()?`<button class="go" data-a="ricomincia">Ricomincia la partita</button><button class="alt" data-a="ancora">Cambiate prima le cartelle</button><p class="nota">${S.prezzo?'Stesse cartelle: ognuno paga di nuovo la sua quota.':'Si riparte con le stesse cartelle.'}</p>`:'<p class="nota">Chi guida fa ricominciare la partita.</p>']);return b}
+  b.splice(1,0,['go',capo()?`<button class="go" data-a="ricomincia">Ricomincia la partita</button><button class="alt" data-a="finale">Ricomincia: ultima mano</button><button class="alt" data-a="ancora">Cambiate prima le cartelle</button><p class="nota">${S.prezzo?'Stesse cartelle: ognuno paga di nuovo la sua quota.':'Si riparte con le stesse cartelle.'}</p>`:'<p class="nota">Chi guida fa ricominciare la partita.</p>']);return b}
 
 // ---- TV
 function tele(){const p=S.phase;
   if(p==='lobby')return [['l',`<div class="tvl"><section>${qr(link())}<p>Inquadra il QR per entrare</p><p class="cod">${S.code}</p><p>${esc(location.host)}</p></section><section><h1>Cinco</h1>${audio()}<ul class="gente due2">${S.players.filter(x=>!x.via).map(x=>`<li class="${x.on?'':'off'}"><span class="nm">${esc(x.name)}</span><b class="qt">${x.n?cart(x.n):'Sta scegliendo'}</b></li>`).join('')||'<li><span class="nm">Il primo che entra guida la partita</span></li>'}</ul><p class="monte">${S.prezzo?`Montepremi <b>${euro(S.piatto)}</b>`:S.totCartelle?cart(S.totCartelle):''}</p></section></div>`]];
   if(p==='fine')return [['f',`<div class="tvl fin"><section><h1>${(S.premi.find(x=>x.nome==='cinco').a||[]).map(x=>esc(x.name)).join(' e ')}</h1><p class="monte">Cinco!</p></section><section>${premi()}${S.prezzo?`<ul class="gente">${[...S.players].sort((a,b)=>b.saldo-a.saldo).slice(0,6).map(x=>`<li><span class="nm">${esc(x.name)}</span><b>${x.saldo>0?'+':''}${euro(x.saldo)}</b></li>`).join('')}</ul>`:''}</section></div>`]];
-  return [['T',`<div class="tvg"><div class="sx"><div id="board">${mazzo()}</div><div id="tvp"></div></div><aside id="tvn"></aside></div>`],['a',(S.controllo||S.pausa?'':audio())+(S.pausa&&!S.controllo?'<p class="avv">In pausa</p>':'')+(S.controllo?`<p class="avv">${detti()}</p>`:'')]]}
+  return [['T',`<div class="tvg"><div class="sx"><div id="board">${mazzo()}</div><div id="tvp"></div></div><aside id="tvn"></aside></div>${S.finale?'<p class="ultima">Ultima mano</p>':''}`],['a',(S.controllo||S.pausa?'':audio())+(S.pausa&&!S.controllo?'<p class="avv">In pausa</p>':'')+(S.controllo?`<p class="avv">${detti()}</p>`:'')]]}
 const metti=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
 function tvAgg(){if(!$('board'))return;const s=new Set(S.estratti),e=S.estratti,u=e[e.length-1];
   $('board').querySelectorAll('.carta').forEach(x=>{const n=+x.dataset.n;x.className='carta '+(s.has(n)?n===u?'ult':'':'no')});
@@ -164,7 +167,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==
 const AZ={nulla(){},tab(v){tab=v;const n=$('name').value;store.set('name',n);render()},close:chiudi,rules(){$('rules').showModal()},menu(){menu();$('menu').showModal()},tab90(){metti($('tabb'),tabellone());$('tab').showModal()},
   sound(){A.acceso=!A.acceso;store.set('mute',A.acceso?null:'1');detto='';diciAudio();render()},
   meno(){setQ(quante-1)},piu(){setQ(quante+1)},quante(v){setQ(+v)},async compra(){const n=quante;if(await act('compra',{n})){vib(40);toast(`Fatto: ${cart(n)} per te.`)}},togli(v){act('togli',{id:v})},cambia(){act('cambia')},svuota(){sicuro('svuota',()=>act('svuota'))},
-  dividi(){sicuro('dividi',()=>act('dividi'))},
+  finale(){if(S.phase==='fine'){A.prepara(['ultima']);act('ricomincia',{finale:true})}else act('finale')},
   start(){const senza=S.players.some(p=>!p.via&&p.on&&!p.n);A.prepara(['via']);if(senza)sicuro('start',()=>act('start'));else act('start')},
   leave(){sicuro('leave',async()=>{await act('leave');quit()})},annulla(){sicuro('annulla',()=>{act('annulla');chiudi()})},azzera(){sicuro('azzera',()=>act('azzera'))},kick(v){sicuro('kick'+v,()=>act('kick',{id:v}))},
   misura(){piccole=usaPiccole()?'0':'1';store.set('piccole',piccole);render()},
