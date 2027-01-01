@@ -1,6 +1,6 @@
 # Cinco
 
-Il gioco delle cinque combinazioni con le carte napoletane, dal telefono e senza account. Ci sono 10 cartelle da 25 carte in tutto, da dividersi al tavolo; i soldi si dividono in cinque bicchieri: centro, angoli, rombo, poker e cinco. Una TV con internet apre `/tv` e fa da mazziere con la voce. Il gioco tiene i conti, non muove denaro.
+Il gioco delle cinque combinazioni con le carte napoletane, dal telefono e senza account. Ci sono 10 cartelle da 25 carte in tutto, da dividersi al tavolo; i soldi si dividono in cinque bicchieri: centro, angoli, rombo, poker e cinco. Il Cinco chiude la partita; i bicchieri non vinti si sommano alla successiva. Una TV con internet apre `/tv` e fa da mazziere con la voce. Il gioco tiene i conti, non muove denaro.
 
 - `gioco.js`: stanze, cartelle, carte girate, premi, conti (in memoria)
 - `server.js`: server Node senza dipendenze

@@ -20,19 +20,19 @@ function cartella(centro, pv) {
   for (const n of mescola(Array.from({ length: 40 }, (_, i) => i + 1))) { const v = C.valore(n); if (v === pv || n === centro || altre.length === 20 || conta[v] === 3) continue; conta[v] = (conta[v] || 0) + 1; altre.push(n); }
   const c = [...mescola([0, 1, 2, 3].map(s => s * 10 + pv)), ...altre]; c.splice(12, 0, centro); return c;
 }
-// Le cartelle sono 10 in tutto, come nella scatola: ognuna ha il poker di un valore diverso e una carta diversa al centro
+// Le cartelle sono 10 in tutto, come nella scatola: ognuna ha al centro un denaro diverso e il poker di un altro valore
+function coppie() { for (;;) { const v = mescola([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); if (v.every((pv, i) => pv !== i + 1)) return v; } }
 function prendi(room, p, n) {
   for (; n > 0; n--) {
-    const prese = room.players.flatMap(x => x.cartelle), valori = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(v => !prese.some(c => C.valore(c.carte[0]) === v)), pv = valori[caso(valori.length)];
-    const centri = Array.from({ length: 40 }, (_, i) => i + 1).filter(x => C.valore(x) !== pv && !prese.some(c => c.carte[12] === x));
-    p.cartelle.push({ id: ++room.ultima, carte: cartella(centri[caso(centri.length)], pv) });
+    const presi = room.players.flatMap(x => x.cartelle.map(c => c.carte[12])), liberi = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(d => !presi.includes(d)), centro = liberi[caso(liberi.length)];
+    p.cartelle.push({ id: ++room.ultima, carte: cartella(centro, room.coppie[centro - 1]) });
   }
 }
 
 // ---- Stanze
 const pulita = () => ({ phase: 'lobby', estratti: [], ordine: [], prossimo: 0, pausa: false, premi: [], chiusura: null, vincite: [], piatto: 0, annuncio: null, finita: 0 });
 function stanza() {
-  const code = codice(), r = { code, v: 1, players: [], screens: [], waiters: new Set(), hostId: null, prezzo: 50, ritmo: 'normale', partite: 0, ultima: 0, touched: Date.now(), ...pulita() };
+  const code = codice(), r = { code, v: 1, players: [], screens: [], waiters: new Set(), hostId: null, prezzo: 50, ritmo: 'normale', bicchieri: 'uguali', resto: {}, coppie: coppie(), partite: 0, ultima: 0, touched: Date.now(), ...pulita() };
   rooms.set(code, r); return r;
 }
 const trova = c => { c = String(c || '').toUpperCase().trim(); for (let i = 0; i < 5 && spostate.has(c); i++) c = spostate.get(c); return rooms.get(c) || err('Stanza non trovata. Controlla il codice.'); };
@@ -56,15 +56,21 @@ const chi = (r, t) => r.players.find(p => !p.via && p.token === t) || r.screens.
 
 // ---- Soldi
 const totale = r => r.players.reduce((s, p) => s + p.cartelle.length, 0);
-// Cinque bicchieri uguali; se non si divide esatto, le monete in più vanno al Cinco
-function divisione(piatto) {
-  const q = Math.floor(piatto / 5 / MONETA) * MONETA;
-  return PREMI.map(nome => ({ nome, valore: nome === 'cinco' ? piatto - q * 4 : q, a: null }));
+// I soldi nuovi si dividono nei cinque bicchieri, in parti uguali o secondo la difficoltà, e si sommano a quelli non vinti prima
+const PESI = { uguali: { centro: 1, angoli: 1, rombo: 1, poker: 1, cinco: 1 }, difficolta: { centro: 1, rombo: 2, cinco: 3, poker: 4, angoli: 5 } };
+function divisione(piatto, modo = 'uguali', resto = {}) {
+  const pesi = PESI[modo], tot = PREMI.reduce((s, n) => s + pesi[n], 0), ultimo = modo === 'uguali' ? 'cinco' : 'angoli';
+  const out = PREMI.map(nome => ({ nome, valore: Math.max(piatto >= 50 ? MONETA : 0, Math.floor(piatto * pesi[nome] / tot / MONETA) * MONETA), prima: resto[nome] || 0, a: null }));
+  out.find(x => x.nome === ultimo).valore += piatto - out.reduce((s, x) => s + x.valore, 0);
+  out.forEach(x => { x.valore += x.prima; }); return out;
 }
+const avanzo = r => Object.values(r.resto).reduce((s, x) => s + x, 0);
 // Chi deve dare a chi, con meno passaggi possibile
 function pagamenti(r) {
   const d = r.players.filter(p => p.saldo < 0).map(p => ({ n: p.name, v: -p.saldo })).sort((a, b) => b.v - a.v), c = r.players.filter(p => p.saldo > 0).map(p => ({ n: p.name, v: p.saldo })).sort((a, b) => b.v - a.v), out = [];
   while (d.length && c.length) { const v = Math.min(d[0].v, c[0].v); out.push({ da: d[0].n, a: c[0].n, v }); d[0].v -= v; c[0].v -= v; if (!d[0].v) d.shift(); if (!c[0].v) c.shift(); }
+  // Quello che avanza è dei bicchieri non ancora vinti
+  d.forEach(x => out.push({ da: x.n, a: null, v: x.v }));
   return out;
 }
 
@@ -74,7 +80,7 @@ const dividi = (v, n) => { const q = Math.floor(v / n / MONETA) * MONETA; let r 
 // ---- Partita
 function start(r) {
   if (!totale(r)) err('Nessuno ha ancora comprato una cartella.');
-  r.piatto = totale(r) * r.prezzo; r.premi = divisione(r.piatto);
+  r.premi = divisione(totale(r) * r.prezzo, r.bicchieri, r.resto); r.piatto = r.premi.reduce((s, x) => s + x.valore, 0);
   for (const p of r.players) { const c = p.cartelle.length * r.prezzo; p.speso = c; p.saldo -= c; p.vinto = 0; }
   Object.assign(r, { phase: 'gioco', ordine: mescola(Array.from({ length: 40 }, (_, i) => i + 1)), estratti: [], chiusura: null, vincite: [], pausa: false, partite: r.partite + 1, annuncio: { n: 1, tipo: 'via' } });
   r.prossimo = Date.now() + 5000; bump(r);
@@ -82,10 +88,10 @@ function start(r) {
 const aperti = r => r.premi.filter(x => !x.a);
 const fatta = (r, c, nome) => { const set = new Set(r.estratti); return C.manca(c.carte, nome, n => set.has(n)) === 0; };
 const mie = (r, p, nome) => p.cartelle.filter(c => fatta(r, c, nome)).map(c => c.id);
-// A mazzo finito tutti hanno tutto: il premio va a chi lo aveva completato per primo
-function primi(r, nome) {
+// Mazzo finito senza dichiarazioni: ogni premio va a chi lo aveva completato per primo, ma solo se prima del Cinco
+function primi(r, nome, limite = Infinity) {
   const pos = new Map(r.estratti.map((n, i) => [n, i])), tutte = r.players.flatMap(p => p.cartelle.map(c => ({ p, c, q: Math.min(...C.gruppi(c.carte, nome).map(l => Math.max(...l.map(n => pos.get(n))))) })));
-  const q = Math.min(...tutte.map(x => x.q)), out = [];
+  const q = Math.min(...tutte.map(x => x.q)), out = []; out.q = q; if (q > limite) return out;
   for (const x of tutte) if (x.q === q) { const v = out.find(v => v.id === x.p.id); if (v) v.cartelle.push(x.c.id); else out.push({ id: x.p.id, name: x.p.name, nome, cartelle: [x.c.id] }); }
   return out;
 }
@@ -100,7 +106,8 @@ function assegna(r, vv, now) {
     vinti.push({ nome: pr.nome, valore: pr.valore, a: pr.a });
   }
   r.chiusura = null; suona(r, 'vinto', { vinti });
-  if (!aperti(r).length) { r.phase = 'fine'; r.finita = now; r.prossimo = 0; } else r.prossimo = now + Math.max(6500, RITMI[r.ritmo]) + (r.estratti.length === 40 ? 10000 : 0);
+  // Con il Cinco la partita finisce: i bicchieri non vinti restano pieni per la prossima
+  if (r.premi.find(x => x.nome === 'cinco').a) { r.resto = {}; aperti(r).forEach(x => { r.resto[x.nome] = x.valore; }); r.phase = 'fine'; r.finita = now; r.prossimo = 0; } else r.prossimo = now + Math.max(6500, RITMI[r.ritmo]) + (r.estratti.length === 40 ? 10000 : 0);
 }
 function estrai(r, now = Date.now()) {
   if (r.phase !== 'gioco' || r.chiusura || r.estratti.length >= 40) return;
@@ -127,6 +134,7 @@ function act(c, t, b) {
     case 'svuota': inLobby(); me.cartelle = []; break;
     case 'prezzo': capo(); inLobby(); if (!PREZZI.includes(+b.v)) err('Prezzo non valido.'); r.prezzo = +b.v; break;
     case 'ritmo': capo(); if (!(b.v in RITMI)) err('Ritmo non valido.'); r.ritmo = b.v; if (r.phase === 'gioco' && !r.chiusura) r.prossimo = Math.max(now + 1500, Math.min(r.prossimo || Infinity, now + RITMI[b.v])); break;
+    case 'bicchieri': capo(); inLobby(); if (!Object.hasOwn(PESI, b.v)) err('Scelta non valida.'); r.bicchieri = b.v; break;
     case 'start': capo(); inLobby(); return start(r);
     case 'pausa': capo(); if (r.phase !== 'gioco') return; r.pausa = !r.pausa; if (r.pausa) { r.resta = Math.max(1500, r.prossimo - now); if (r.chiusura) r.restaCh = Math.max(500, r.chiusura.a - now); } else { r.prossimo = now + r.resta; if (r.chiusura) r.chiusura.a = now + r.restaCh; } break;
     case 'vinco': {
@@ -140,6 +148,12 @@ function act(c, t, b) {
     case 'conferma': capo(); if (r.phase !== 'gioco' || !r.chiusura) return; if (now - r.chiusura.da < 3000) err('Un attimo: forse ce l\'ha anche qualcun altro.'); r.pausa = false; assegna(r, r.chiusura.vv, now); break;
     case 'annulla': capo(); if (r.phase !== 'gioco') return; annulla(r); break;
     case 'ancora': capo(); if (r.phase !== 'fine') return; lobby(r); break;
+    case 'ricomincia': capo(); if (r.phase !== 'fine') return; lobby(r); if (!totale(r)) break; return start(r);
+    case 'dividi': {
+      capo(); if (r.phase === 'gioco') err('Si può fare solo a partita finita.'); const tot = avanzo(r); if (!tot) return;
+      const qui = r.players.filter(p => !p.via), con = qui.flatMap(p => p.cartelle.map(() => p)), parti = con.length ? con : qui, quote = dividi(tot, parti.length);
+      parti.forEach((p, i) => { p.saldo += quote[i]; }); r.resto = {}; break;
+    }
     case 'azzera': capo(); inLobby(); r.players = r.players.filter(p => !p.via); r.players.forEach(p => { p.saldo = 0; }); r.partite = 0; break;
     case 'guida': { capo(); const p = r.players.find(p => p.id === b.id && !p.via); if (!p) err('Giocatore non trovato.'); r.hostId = p.id; break; }
     case 'kick': { capo(); const p = r.players.find(p => p.id === b.id && !p.via); if (!p || p === me) return; esci(r, p); break; }
@@ -158,7 +172,7 @@ function tick(now = Date.now()) {
     // Una vincita dichiarata ferma tutto finché chi guida non la conferma (o dopo un minuto, se non è collegato)
     if (r.chiusura) { const h = r.players.find(p => p.id === r.hostId); if (now >= r.chiusura.a && !(h && online(h, now))) { assegna(r, r.chiusura.vv, now); bump(r); } continue; }
     // Mazzo finito e nessuno chiama: i premi rimasti vanno a chi li ha completati per primo
-    if (r.estratti.length >= 40) { if (now >= r.prossimo) { assegna(r, aperti(r).flatMap(x => primi(r, x.nome)), now); bump(r); } continue; }
+    if (r.estratti.length >= 40) { if (now >= r.prossimo) { assegna(r, aperti(r).flatMap(x => primi(r, x.nome, primi(r, 'cinco').q)), now); bump(r); } continue; }
     if (now >= r.prossimo) estrai(r, now);
   }
 }
@@ -168,7 +182,7 @@ function view(r, me) {
   const now = Date.now(), gioco = r.phase !== 'lobby', tot = totale(r);
   return {
     code: r.code, v: r.v, now, me: me.id, tv: !!me.tv, host: r.hostId, phase: r.phase, prezzo: r.prezzo, prezzi: PREZZI, ritmo: r.ritmo, partite: r.partite,
-    piatto: gioco ? r.piatto : tot * r.prezzo, totCartelle: tot, libere: MAX_CARTELLE - tot, premi: gioco ? r.premi : divisione(tot * r.prezzo), estratti: r.estratti, pausa: r.pausa, left: r.phase === 'gioco' && !r.chiusura ? Math.max(0, r.pausa ? r.resta : r.prossimo - now) : null,
+    piatto: gioco ? r.piatto : tot * r.prezzo + avanzo(r), resto: avanzo(r), bicchieri: r.bicchieri, totCartelle: tot, libere: MAX_CARTELLE - tot, premi: gioco ? r.premi : divisione(tot * r.prezzo, r.bicchieri, r.resto), estratti: r.estratti, pausa: r.pausa, left: r.phase === 'gioco' && !r.chiusura ? Math.max(0, r.pausa ? r.resta : r.prossimo - now) : null,
     controllo: r.chiusura ? { chi: r.chiusura.vv.map(x => ({ name: x.name, nome: x.nome })), io: r.chiusura.vv.filter(x => x.id === me.id).map(x => x.nome) } : null, annuncio: r.annuncio,
     screens: r.screens.filter(s => s.on).length, voceTv: r.screens.some(s => s.on && s.audio), narra: me.tv ? r.screens.find(s => s.on && s.audio) === me || !r.screens.some(s => s.on && s.audio) : me.id === r.hostId && !r.screens.some(s => s.on && s.audio),
     players: r.players.map(p => ({ id: p.id, name: p.name, on: p.on, via: p.via, n: p.cartelle.length, saldo: p.saldo, vinto: p.vinto, speso: p.speso })),
