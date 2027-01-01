@@ -15,7 +15,7 @@ const cart=n=>n===1?'1 cartella':n+' cartelle',vib=p=>{try{navigator.vibrate&&na
 const NOMI=C.NOMI,sprite=n=>`background-position:${(C.valore(n)-1)/9*100}% ${C.seme(n)/3*100}%`;
 const carta=(n,c='')=>`<span class="carta ${n?'':'retro'} ${c}" ${n?`style="${sprite(n)}" role="img" aria-label="${C.nome(n)}"`:''}></span>`;
 // Il disegnino di ogni combinazione sulla griglia 5 per 5
-const ESEMPIO={centro:[12],angoli:[0,4,20,24],rombo:[7,11,13,17],poker:[3,6,15,22],cinco:[10,11,12,13,14]};
+const ESEMPIO={centro:[12],angoli:[0,4,20,24],rombo:[7,11,13,17],poker:[0,1,2,3],cinco:[0,2,4,6,7,8,10,11,12,13,14,16,17,18,20,22,24]};
 const mini=k=>`<svg class="mini" viewBox="0 0 50 50" aria-hidden="true">${Array.from({length:25},(_,i)=>`<rect x="${i%5*10+1}" y="${Math.floor(i/5)*10+1}" width="8" height="8" rx="2" class="${ESEMPIO[k].includes(i)?'on':''}"/>`).join('')}</svg>`;
 
 // ---- Collegamento
@@ -56,8 +56,8 @@ const qr=t=>{try{const q=qrcode(0,'M');q.addData(t);q.make();return `<div class=
 const seg=(a,l,cur)=>`<div class="seg">${l.map(([v,t])=>`<button data-a="${a}" data-v="${v}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${t}</button>`).join('')}</div>`;
 const opz=(a,on,t,d)=>`<button class="opz ${on?'on':''}" data-a="${a}" role="switch" aria-checked="${on}"><span><b>${t}</b><small>${d}</small></span><i></i></button>`;
 const usaPiccole=()=>piccole==null?S.cartelle.length>2:piccole==='1';
-const poker=c=>C.PLURALI[C.valore(C.gruppi(c.carte,'poker')[0][0])-1];
-const cartella=(c,i)=>`<article class="cartella" id="c${c.id}" aria-label="Cartella ${i+1}"><div class="gr">${c.carte.map(n=>`<button class="carta n" data-n="${n}" style="${sprite(n)}" aria-label="${C.nome(n)}" tabindex="-1"></button>`).join('')}</div><footer><span>N. ${c.id} · Poker di ${poker(c)}</span><em></em>${S.phase==='lobby'?`<button class="txt" data-a="togli" data-v="${c.id}" aria-label="Togli la cartella ${c.id}">Togli</button>`:''}</footer></article>`;
+const poker=c=>C.PLURALI[C.valore(c.carte[0])-1];
+const cartella=(c,i)=>`<article class="cartella" id="c${c.id}" aria-label="Cartella ${i+1}"><div class="gr">${c.carte.map(n=>`<button class="carta n" data-n="${n}" style="${sprite(n)}" aria-label="${C.nome(n)}" tabindex="-1"></button>`).join('')}<svg class="righe" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg></div><footer><span>N. ${c.id} · Poker di ${poker(c)}</span><em></em>${S.phase==='lobby'?`<button class="txt" data-a="togli" data-v="${c.id}" aria-label="Togli la cartella ${c.id}">Togli</button>`:''}</footer></article>`;
 // I cinque bicchieri. In partita sul telefono sono anche i pulsanti per dichiarare
 const bicchieri=tasti=>`<div class="bicchieri">${S.premi.map(p=>{const io=S.controllo&&S.controllo.io.includes(p.nome),t=tasti?'button':'div';return `<${t} class="bic ${p.a?'preso':''} ${io?'detto':''}" ${tasti?`data-a="vinco" data-v="${p.nome}" ${p.a||io||S.pausa?'disabled':''}`:''} data-p="${p.nome}">${mini(p.nome)}<b>${NOMI[p.nome]}</b><small>${p.a?p.a.map(x=>esc(x.name)).join(', '):io?'Valido!':S.prezzo?euro(p.valore):''}</small></${t}>`}).join('')}</div>`;
 const premi=()=>`<ol class="premi">${S.premi.map(p=>`<li class="${p.a?'preso':''}">${mini(p.nome)}<b>${NOMI[p.nome]}</b>${S.prezzo?`<span>${euro(p.valore)}</span>`:''}${p.a?`<small>${p.a.map(x=>esc(x.name)).join(', ')}</small>`:''}</li>`).join('')}</ol>`;
@@ -116,6 +116,10 @@ function segna(){if(!S||S.tv||S.phase==='lobby'||!$('mie'))return;$('mie').class
     el.querySelectorAll('.n').forEach(b=>{const n=+b.dataset.n,on=si(n);b.classList.toggle('si',on);b.classList.toggle('ult',on&&n===u)});
     c.carte.forEach(n=>{if(s.has(n)&&!si(n))persi++});
     const st=liberi.map(k=>({k,m:C.manca(c.carte,k,si)})).sort((a,b)=>a.m-b.m);st.forEach(x=>{if(!x.m)pronti.add(x.k)});
+    // Le righe del Cinco: intera se completa, a puntini se manca una carta sola. La carta che manca ha il bordo giallo
+    const serve=new Set();liberi.forEach(k=>C.gruppi(c.carte,k).forEach(l=>{const no=l.filter(n=>!si(n));if(no.length===1)serve.add(no[0])}));el.querySelectorAll('.n').forEach(b=>b.classList.toggle('serve',serve.has(+b.dataset.n)));
+    const pc=S.premi.find(p=>p.nome==='cinco'),mia=!pc.a||pc.a.some(x=>x.cartelle.includes(c.id));
+    metti(el.querySelector('.righe'),mia?C.POSTI.cinco.map(l=>{const q=l.filter(i=>!si(c.carte[i])).length,a=l[0],z=l[4],t=k=>`<line class="${k}" x1="${a%5*20+10}" y1="${Math.floor(a/5)*20+10}" x2="${z%5*20+10}" y2="${Math.floor(z/5)*20+10}"/>`;return q===0?t('ombra')+t('fatta'):q===1&&!pc.a?t('velo')+t('quasi'):''}).join(''):'');
     const m=st.length?st[0].m:9,fatti=st.filter(x=>!x.m),una=st.filter(x=>x.m===1);
     el.querySelector('em').textContent=fatti.length?fatti.map(x=>NOMI[x.k]+'!').join(' '):una.length?'Manca 1: '+una.map(x=>NOMI[x.k]).join(', '):'';el.classList.toggle('vicina',!m);el.classList.toggle('vinta',vinte.has(c.id))}
   document.querySelectorAll('.b-top .bic').forEach(b=>b.classList.toggle('pronto',pronti.has(b.dataset.p)&&!b.disabled));

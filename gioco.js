@@ -14,19 +14,18 @@ const nomeOk = s => { const n = String(s || '').replace(/\s+/g, ' ').trim().slic
 const bump = r => { r.v++; r.touched = Date.now(); const w = [...r.waiters]; r.waiters.clear(); w.forEach(f => f()); };
 const online = (p, now = Date.now()) => p.open > 0 || now - p.seen < ONLINE_MS;
 
-// ---- Cartelle: 25 carte diverse su 40, sempre con un solo poker, così nessuna cartella è più fortunata
-function cartella(centro) {
-  const pv = 1 + caso(10), poker = [0, 1, 2, 3].map(s => s * 10 + pv), conta = {}, altre = [];
-  const metti = n => { const v = C.valore(n); if (v === pv || (conta[v] || 0) === 3 || altre.length === 21) return; conta[v] = (conta[v] || 0) + 1; altre.push(n); };
-  metti(centro); mescola(Array.from({ length: 40 }, (_, i) => i + 1).filter(n => n !== centro)).forEach(metti);
-  const resto = mescola([...poker, ...altre].filter(n => n !== centro)); resto.splice(12, 0, centro); return resto;
+// ---- Cartelle: 25 carte diverse su 40. Le prime quattro in alto a sinistra hanno lo stesso valore (il poker)
+function cartella(centro, pv) {
+  const conta = { [C.valore(centro)]: 1 }, altre = [];
+  for (const n of mescola(Array.from({ length: 40 }, (_, i) => i + 1))) { const v = C.valore(n); if (v === pv || n === centro || altre.length === 20 || conta[v] === 3) continue; conta[v] = (conta[v] || 0) + 1; altre.push(n); }
+  const c = [...mescola([0, 1, 2, 3].map(s => s * 10 + pv)), ...altre]; c.splice(12, 0, centro); return c;
 }
-// Le cartelle sono 10 in tutto, come nella scatola, e al centro hanno tutte una carta diversa
+// Le cartelle sono 10 in tutto, come nella scatola: ognuna ha il poker di un valore diverso e una carta diversa al centro
 function prendi(room, p, n) {
   for (; n > 0; n--) {
-    const usi = Array(41).fill(0); room.players.forEach(x => x.cartelle.forEach(c => usi[c.carte[12]]++));
-    const min = Math.min(...usi.slice(1)), lib = []; for (let i = 1; i <= 40; i++) if (usi[i] === min) lib.push(i);
-    p.cartelle.push({ id: ++room.ultima, carte: cartella(lib[caso(lib.length)]) });
+    const prese = room.players.flatMap(x => x.cartelle), valori = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(v => !prese.some(c => C.valore(c.carte[0]) === v)), pv = valori[caso(valori.length)];
+    const centri = Array.from({ length: 40 }, (_, i) => i + 1).filter(x => C.valore(x) !== pv && !prese.some(c => c.carte[12] === x));
+    p.cartelle.push({ id: ++room.ultima, carte: cartella(centri[caso(centri.length)], pv) });
   }
 }
 

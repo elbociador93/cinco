@@ -7,8 +7,8 @@ Il gioco delle cinque combinazioni con le carte napoletane, dal telefono e senza
 - `public/carte.js`: carte e combinazioni, usato da server e schermate
 - `public/`: schermate, immagine delle carte, voce registrata
 - `test.js`: partite simulate (`npm test`)
-- `strumenti/`: disegno delle carte e registrazione della voce (servono solo per cambiarle)
+- `strumenti/`: montaggio del mazzo e registrazione della voce (servono solo per cambiarle)
 
 Avvio in locale: `node server.js`, poi http://localhost:3000
 
-Crediti: carte disegnate per questo gioco. Voce: Kokoro-82M (Apache 2.0). Caratteri Caprasimo e Figtree (OFL). QR: Kazuhiko Arase (MIT).
+Crediti: carte napoletane di pubblico dominio (Wikimedia Commons, categoria Naples deck), senza il marchio del produttore. Voce: Kokoro-82M (Apache 2.0). Caratteri Caprasimo e Figtree (OFL). QR: Kazuhiko Arase (MIT).

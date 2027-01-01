@@ -3,7 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const G = require('./gioco');
 const PORT = +process.env.PORT || 3000;
 const HTML = ['index.html', 'text/html; charset=utf-8'], JS = 'text/javascript; charset=utf-8';
-const FILES = { '/': HTML, '/tv': HTML, '/carte.webp': ['carte.webp', 'image/webp'], '/stile.css': ['stile.css', 'text/css; charset=utf-8'] };
+const FILES = { '/': HTML, '/tv': HTML, '/mazzo.webp': ['mazzo.webp', 'image/webp'], '/stile.css': ['stile.css', 'text/css; charset=utf-8'] };
 for (const f of ['qrcode.js', 'carte.js', 'suono.js', 'app.js']) FILES['/' + f] = [f, JS];
 for (const f of fs.readdirSync(path.join(__dirname, 'public'))) if (f.endsWith('.woff2')) FILES['/' + f] = [f, 'font/woff2'];
 for (const f of fs.readdirSync(path.join(__dirname, 'public/voce'))) if (f.endsWith('.mp3')) FILES['/voce/' + f] = ['voce/' + f, 'audio/mpeg'];
